@@ -211,6 +211,21 @@ internal class TvBoxJsRuntime(private val context: Context) {
         var headers = Json.row(options["headers"]).mapNotNull { (key, value) ->
             if (value is String && !key.startsWith("X-Panda-", true) && !"$key$value".contains(Regex("[\\r\\n]"))) key to value else null
         }.toMap()
+        val parsed = runCatching { java.net.URI(address) }.getOrNull()
+        if (method == "GET" && parsed?.host?.equals("www.ikanpp.com", true) == true &&
+            headers.keys.none { it.equals("Sec-Fetch-Dest", true) }) {
+            val path = parsed.path.orEmpty()
+            val api = path.startsWith("/api/") || path.startsWith("/__fortress/")
+            headers = if (api) headers + mapOf(
+                "Accept" to "application/json", "Sec-Fetch-Dest" to "empty",
+                "Sec-Fetch-Mode" to "cors", "Sec-Fetch-Site" to "same-origin",
+            ) else headers + mapOf(
+                "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+                "Accept-Language" to "zh-CN,zh;q=0.9,en;q=0.8", "Upgrade-Insecure-Requests" to "1",
+                "Sec-Fetch-Dest" to "document", "Sec-Fetch-Mode" to "navigate",
+                "Sec-Fetch-Site" to "none", "Sec-Fetch-User" to "?1",
+            )
+        }
         repeat(6) {
             PublicNetwork.validatePublicUrl(address)
             val request = Request.Builder().url(address).apply {
