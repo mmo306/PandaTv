@@ -104,7 +104,6 @@ object PublicNetwork {
         if (addresses.isEmpty() || addresses.any { !isPublicAddress(it.hostAddress.orEmpty(), allowFakeIp) }) {
             throw UnknownHostException(NOT_PUBLIC)
         }
-        if (!allowFakeIp || addresses.none(::isFakeIpAddress)) return addresses
         return addresses.sortedBy { if (it is Inet4Address) 0 else 1 }
     }
 
