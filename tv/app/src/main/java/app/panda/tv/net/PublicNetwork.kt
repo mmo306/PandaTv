@@ -2,6 +2,7 @@ package app.panda.tv.net
 
 import okhttp3.Dns
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -104,7 +105,8 @@ object PublicNetwork {
         if (addresses.isEmpty() || addresses.any { !isPublicAddress(it.hostAddress.orEmpty(), allowFakeIp) }) {
             throw UnknownHostException(NOT_PUBLIC)
         }
-        return addresses.sortedBy { if (it is Inet4Address) 0 else 1 }
+        val ipv4 = addresses.filterIsInstance<Inet4Address>()
+        return if (ipv4.isNotEmpty()) ipv4 else addresses
     }
 
     fun safeDns(upstream: Dns = Dns.SYSTEM): Dns = object : Dns {
@@ -115,6 +117,7 @@ object PublicNetwork {
     fun publicHttpClientBuilder(): OkHttpClient.Builder = OkHttpClient.Builder()
         .followRedirects(false)
         .followSslRedirects(false)
+        .protocols(listOf(Protocol.HTTP_1_1))
         .dns(safeDns())
 
     fun validatePublicUrl(raw: String): URI {
